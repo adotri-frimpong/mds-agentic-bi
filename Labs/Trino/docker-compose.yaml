@@ -1,0 +1,37 @@
+
+services:
+  trino-engine:
+      image: trinodb/trino:480
+      container_name: trino-engine
+      hostname: mds-trino-engine
+      restart: always
+      ports:
+        - "8081:8080"
+      environment:
+        - TRINO_SINGLE_NODE=true    # For development and testing purposes only. Do not use in production.
+        - CATALOG_MANAGEMENT=dynamic
+      healthcheck:
+        test: ["CMD-SHELL", "curl --fail http://localhost:8080/v1/info"]
+        interval: 30s
+        timeout: 10s
+        retries: 5
+        start_period: 5s
+      volumes:
+        - ./trino-volume/trino-catalog:/etc/trino/catalog/
+
+  postgresql-db:
+    environment:
+      - POSTGRES_USER=admin
+      - POSTGRES_PASSWORD=password
+      - POSTGRES_DB=trino_postgres
+    image: postgres:15
+    hostname: mds-postgresql-db
+    container_name: postgresql-db
+    ports:
+      - 5432:5432
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      retries: 5
+      start_period: 5s
+    restart: always
